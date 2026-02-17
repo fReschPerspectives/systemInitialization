@@ -1,0 +1,22 @@
+---
+- name: Install VS Code
+  community.general.homebrew_cask:
+    name: visual-studio-code
+    state: present
+
+- name: Install IntelliJ IDEA CE
+  community.general.homebrew_cask:
+    name: intellij-idea-ce
+    state: present
+
+- name: Install PyCharm CE
+  community.general.homebrew_cask:
+    name: pycharm-ce
+    state: present
+
+- name: Install Kiro IDE (optional)
+  community.general.homebrew_cask:
+    name: kiro
+    state: present
+  ignore_errors: true
+

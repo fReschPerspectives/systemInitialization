@@ -1,0 +1,10 @@
+---
+- name: Mac Bootstrap
+  hosts: localhost
+  become: false
+
+  roles:
+    - sys
+    - sdks
+    - ides
+    - browsers

@@ -1,0 +1,11 @@
+---
+- name: Install FireFox
+  homebrew_cask:
+    name: firefox
+    state: present
+
+- name: Install Google Chrome
+  homebrew_cask:
+    name: google-chrome
+    state: present
+

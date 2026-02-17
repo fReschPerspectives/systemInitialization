@@ -1,0 +1,103 @@
+---
+#########################################################
+# Java 17 (Pinned)
+#########################################################
+
+- name: Install Java 17
+  community.general.homebrew:
+    name: openjdk@17
+    state: present
+
+- name: Pin Java 17
+  command: brew pin openjdk@17
+  args:
+    creates: /opt/homebrew/Library/PinnedKegs/openjdk@17
+
+- name: Ensure JAVA_HOME set
+  lineinfile:
+    path: "{{ ansible_env.HOME }}/.bash_profile"
+    regexp: '^export JAVA_HOME='
+    line: 'export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home'
+    state: present
+
+- name: Ensure Java 17 PATH precedence
+  lineinfile:
+    path: "{{ ansible_env.HOME }}/.bash_profile"
+    regexp: 'openjdk@17/bin'
+    line: 'export PATH="$JAVA_HOME/bin:$PATH"'
+    state: present
+
+#########################################################
+# Scala Toolchain
+#########################################################
+
+- name: Add Coursier tap
+  community.general.homebrew_tap:
+    name: coursier/formulas
+    state: present
+
+- name: Install Coursier
+  community.general.homebrew:
+    name: coursier
+    state: present
+
+- name: Run Coursier setup
+  command: /opt/homebrew/bin/coursier setup -y
+  args:
+    creates: "{{ ansible_env.HOME }}/Library/Application Support/Coursier/bin/cs"
+
+- name: Add Coursier bin to PATH
+  lineinfile:
+    path: "{{ ansible_env.HOME }}/.bash_profile"
+    regexp: 'coursier/bin'
+    line: 'export PATH="$HOME/Library/Application Support/Coursier/bin:$PATH"'
+    state: present
+
+- name: Install Scala tools via Coursier (Scala 3)
+  command: >
+    '{{ ansible_env.HOME }}/Library/Application Support/Coursier/bin/cs' install
+    scala sbt:1.9.1 scalafmt metals
+  args:
+    creates: "{{ ansible_env.HOME }}/Library/Application Support/Coursier/bin/scala"
+
+- name: Ensure bash aliases for Scala versions
+  blockinfile:
+    path: "{{ ansible_env.HOME }}/.bash_profile"
+    marker: "# {mark} ANSIBLE SCALA ALIASES"
+    block: |
+      # Alias for Scala 2.12
+      alias scala='$HOME/Library/Application\ Support/Coursier/bin/cs launch scala:2.12.18'
+      
+      # Alias for Scala 3
+      alias scala3='$HOME/Library/Application\ Support/Coursier/bin/scala'
+
+#########################################################
+# Python Versions
+#########################################################
+
+- name: Install Python versions
+  community.general.homebrew:
+    name:
+      - python@3.10
+      - python@3.11
+      - python@3.12
+      - python@3.13
+      - python@3.14
+    state: present
+
+- name: Python aliases and venv helpers
+  blockinfile:
+    path: "{{ ansible_env.HOME }}/.bash_profile"
+    marker: "# {mark} ANSIBLE MANAGED PYTHON"
+    block: |
+      alias py310="/opt/homebrew/bin/python3.10"
+      alias py311="/opt/homebrew/bin/python3.11"
+      alias py312="/opt/homebrew/bin/python3.12"
+      alias py313="/opt/homebrew/bin/python3.13"
+      alias py314="/opt/homebrew/bin/python3.14"
+
+      alias venv310="python3.10 -m venv .venv"
+      alias venv311="python3.11 -m venv .venv"
+      alias venv312="python3.12 -m venv .venv"
+      alias venv313="python3.13 -m venv .venv"
+      alias venv314="python3.14 -m venv .venv"

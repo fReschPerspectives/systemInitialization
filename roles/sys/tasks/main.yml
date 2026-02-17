@@ -1,0 +1,103 @@
+---
+#########################################################
+# Modern Bash
+#########################################################
+
+- name: Install modern bash
+  community.general.homebrew:
+    name: bash
+    state: present
+
+- name: Ensure modern bash is listed in /etc/shells
+  become: yes
+  become_user: root
+  lineinfile:
+    path: /etc/shells
+    line: /opt/homebrew/bin/bash
+    state: present
+
+- name: Set default shell to modern bash
+  become: yes
+  shell: |
+    if [ "$SHELL" != "/opt/homebrew/bin/bash" ]; then
+      chsh -s /opt/homebrew/bin/bash {{ ansible_user_id }}
+    fi
+
+- name: Ensure .bash_profile exists
+  file:
+    path: "{{ ansible_env.HOME }}/.bash_profile"
+    state: touch
+    mode: '0644'
+
+- name: Ensure Homebrew environment loads in bash
+  lineinfile:
+    path: "{{ ansible_env.HOME }}/.bash_profile"
+    regexp: 'brew shellenv'
+    line: 'eval "$(/opt/homebrew/bin/brew shellenv)"'
+    state: present
+
+#########################################################
+# Docker CLI (No Docker Desktop)
+#########################################################
+
+- name: Install Docker CLI
+  community.general.homebrew:
+    name: docker
+    state: present
+
+- name: Install Docker Compose
+  community.general.homebrew:
+    name: docker-compose
+    state: present
+
+#########################################################
+# Colima Runtime
+#########################################################
+
+- name: Install Colima
+  community.general.homebrew:
+    name: colima
+    state: present
+
+# Initialize Colima with resources only if not already configured
+- name: Initialize Colima with resources
+  command: colima start --cpu 4 --memory 8 --disk 60
+  args:
+    creates: "{{ ansible_env.HOME }}/.colima/default/colima.yaml"
+
+- name: Ensure Colima service is started (brew services)
+  command: brew services start colima
+  args:
+    creates: /Users/{{ ansible_user_id }}/Library/LaunchAgents/homebrew.mxcl.colima.plist
+
+#########################################################
+# SSH Key (AWS Use)
+#########################################################
+
+- name: Ensure ~/.ssh directory exists
+  file:
+    path: "{{ ansible_env.HOME }}/.ssh"
+    state: directory
+    mode: '0700'
+
+- name: Generate SSH key if missing
+  openssh_keypair:
+    path: "{{ ansible_env.HOME }}/.ssh/id_rsa"
+    type: rsa
+    size: 4096
+    comment: "fresch.perspectives@outlook.com"
+    passphrase: ""
+  when: not lookup('file', ansible_env.HOME + '/.ssh/id_rsa', errors='ignore')
+
+- name: Ensure private key permissions are correct
+  file:
+    path: "{{ ansible_env.HOME }}/.ssh/id_rsa"
+    mode: '0600'
+  when: lookup('file', ansible_env.HOME + '/.ssh/id_rsa', errors='ignore') is not none
+
+- name: Ensure public key permissions are correct
+  file:
+    path: "{{ ansible_env.HOME }}/.ssh/id_rsa.pub"
+    mode: '0644'
+  when: lookup('file', ansible_env.HOME + '/.ssh/id_rsa.pub', errors='ignore') is not none
+
